@@ -1,0 +1,83 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build Space Shooter (Windows)",
+            "type": "shell",
+            "command": "g++",
+            "args": [
+                "SpaceShooter.cpp",
+                "-o",
+                "SpaceShooter.exe",
+                "-lfreeglut",
+                "-lopengl32",
+                "-lglu32",
+                "-LC:/freeglut/lib",
+                "-IC:/freeglut/include"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"],
+            "detail": "Compile Space Shooter for Windows with FreeGLUT"
+        },
+        {
+            "label": "Build and Run (Windows)",
+            "type": "shell",
+            "command": "g++ SpaceShooter.cpp -o SpaceShooter.exe -lfreeglut -lopengl32 -lglu32 -LC:/freeglut/lib -IC:/freeglut/include && SpaceShooter.exe",
+            "group": "build",
+            "problemMatcher": ["$gcc"],
+            "detail": "Build and immediately run the game"
+        },
+        {
+            "label": "Build Space Shooter (Linux)",
+            "type": "shell",
+            "command": "g++",
+            "args": [
+                "SpaceShooter.cpp",
+                "-o",
+                "SpaceShooter",
+                "-lglut",
+                "-lGLU",
+                "-lGL"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"],
+            "detail": "Compile Space Shooter for Linux"
+        },
+        {
+            "label": "Build Space Shooter (macOS)",
+            "type": "shell",
+            "command": "g++",
+            "args": [
+                "SpaceShooter.cpp",
+                "-o",
+                "SpaceShooter",
+                "-framework",
+                "OpenGL",
+                "-framework",
+                "GLUT"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"],
+            "detail": "Compile Space Shooter for macOS"
+        },
+        {
+            "label": "Clean Build Files",
+            "type": "shell",
+            "command": "rm -f SpaceShooter SpaceShooter.exe",
+            "windows": {
+                "command": "del /Q SpaceShooter.exe 2>nul || echo No files to clean"
+            },
+            "group": "build",
+            "detail": "Remove compiled executables"
+        }
+    ]
+}
