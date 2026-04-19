@@ -1,0 +1,711 @@
+\documentclass[12pt,a4paper]{article}
+
+% ─── Packages ───────────────────────────────────────────────────
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{setspace}
+
+% ─── Page Style ─────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Computer Graphics Lab}
+\lhead{2D Space Shooter Game}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ─── Section Formatting ─────────────────────────────────────────
+\titleformat{\section}{\large\bfseries}{}{0em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+
+% ─── Code Listing Style ─────────────────────────────────────────
+\lstdefinestyle{cppstyle}{
+    language=C++,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{orange},
+    numberstyle=\tiny\color{gray},
+    numbers=left,
+    numbersep=8pt,
+    stepnumber=1,
+    frame=single,
+    framesep=4pt,
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=4,
+    showstringspaces=false,
+    backgroundcolor=\color{gray!8},
+    rulecolor=\color{gray!40},
+    captionpos=b,
+}
+\lstset{style=cppstyle}
+
+% ─── Hyperlink Style ────────────────────────────────────────────
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+}
+
+% ════════════════════════════════════════════════════════════════
+\begin{document}
+% ════════════════════════════════════════════════════════════════
+
+% ─── Title Page ─────────────────────────────────────────────────
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+
+    {\LARGE \textbf{Department of Computer Science \& Engineering}}\\[0.4cm]
+    {\large University Name}\\[2cm]
+
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\huge \textbf{Lab Report}}\\[0.3cm]
+    {\LARGE \textbf{2D Space Shooter Game}}\\[0.2cm]
+    {\large Computer Graphics Laboratory}\\
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
+
+    \begin{tabular}{rl}
+        \textbf{Course:}     & Computer Graphics Lab (CSE-4108) \\[6pt]
+        \textbf{Project:}    & 2D Space Shooter using OpenGL     \\[6pt]
+        \textbf{Language:}   & C++ with FreeGLUT / OpenGL        \\[6pt]
+        \textbf{Session:}    & L4, S1                            \\[6pt]
+        \textbf{Date:}       & April 2026                        \\
+    \end{tabular}
+
+    \vfill
+
+    \begin{tabular}{ll}
+        \textbf{Submitted by:}  & Your Name         \\
+                                & Student ID: XXXX  \\
+    \end{tabular}\\[1cm]
+
+    \begin{tabular}{ll}
+        \textbf{Submitted to:} & Instructor Name \\
+                               & Department of CSE \\
+    \end{tabular}
+
+    \vspace{1cm}
+\end{titlepage}
+
+% ─── Table of Contents ──────────────────────────────────────────
+\tableofcontents
+\newpage
+
+% ════════════════════════════════════════════════════════════════
+\section{1. Objective}
+% ════════════════════════════════════════════════════════════════
+
+The objective of this project is to design and implement a \textbf{real-time 2D Space Shooter game} using \textbf{C++} and \textbf{OpenGL (FreeGLUT)}, demonstrating core computer graphics concepts.
+
+\subsection{Specific Goals}
+\begin{itemize}[leftmargin=1.5em]
+    \item Apply OpenGL 2D rendering primitives (\texttt{GL\_TRIANGLES}, \texttt{GL\_QUADS}, \texttt{GL\_TRIANGLE\_FAN}) to draw game objects.
+    \item Implement a real-time \textbf{game loop} running at approximately 60 frames per second using a GLUT timer callback.
+    \item Build an \textbf{object-oriented} program structure using C++ classes: \texttt{Player}, \texttt{Enemy}, and \texttt{Bullet}.
+    \item Implement two types of \textbf{collision detection}: Axis-Aligned Bounding Box (AABB) and Circle collision.
+    \item Handle smooth \textbf{keyboard input} for continuous player movement and discrete actions (shooting, restart, quit).
+    \item Create a functional \textbf{HUD} (Heads-Up Display) showing score, level, and a dynamic health bar.
+    \item Implement a \textbf{difficulty scaling} system where enemies spawn faster as the player progresses.
+\end{itemize}
+
+\subsection{Game Summary}
+\begin{center}
+\begin{tabular}{ll}
+    \toprule
+    \textbf{Property}   & \textbf{Value} \\
+    \midrule
+    Window Size         & 800 $\times$ 600 pixels \\
+    Language            & C++ (C++11) \\
+    Graphics Library    & OpenGL + FreeGLUT \\
+    Frame Rate          & $\sim$60 FPS \\
+    Player Health       & 100 HP (loses 20 per hit) \\
+    Points per Kill     & 10 \\
+    Level Up Condition  & Every 200 points \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{2. Theory}
+% ════════════════════════════════════════════════════════════════
+
+\subsection{2.1 OpenGL and FreeGLUT}
+
+\textbf{OpenGL} (Open Graphics Library) is a cross-platform API for rendering 2D and 3D vector graphics. In this project, OpenGL is used in \textbf{immediate mode} --- calling \texttt{glBegin()} and \texttt{glEnd()} to define geometry directly.
+
+\textbf{FreeGLUT} (Free OpenGL Utility Toolkit) provides the window system, event loop, and input callbacks needed to display an OpenGL window. Key functions used:
+
+\begin{center}
+\begin{tabular}{ll}
+    \toprule
+    \textbf{Function} & \textbf{Purpose} \\
+    \midrule
+    \texttt{glutInit()}             & Initialize the GLUT library \\
+    \texttt{glutCreateWindow()}     & Open the game window \\
+    \texttt{glutDisplayFunc()}      & Register the draw callback \\
+    \texttt{glutTimerFunc()}        & Schedule the update loop \\
+    \texttt{glutKeyboardFunc()}     & Register key-press callback \\
+    \texttt{glutSwapBuffers()}      & Apply double buffering \\
+    \texttt{gluOrtho2D()}           & Set up 2D coordinate system \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{2.2 The 2D Coordinate System}
+
+After calling \texttt{gluOrtho2D(0, 800, 0, 600)}, OpenGL maps screen coordinates as:
+
+\begin{center}
+\begin{tabular}{cc}
+    $(0, 600)$ --- top-left  & $(800, 600)$ --- top-right  \\
+    $(0, 0)$ --- bottom-left & $(800, 0)$ --- bottom-right \\
+\end{tabular}
+\end{center}
+
+The player ship starts at $y = 80$ (near the bottom), and enemies spawn at $y = 600$ (top) and fall downward.
+
+\subsection{2.3 OpenGL Rendering Primitives}
+
+\begin{center}
+\begin{tabular}{lll}
+    \toprule
+    \textbf{Primitive}    & \textbf{Used For}             & \textbf{Vertex Count} \\
+    \midrule
+    \texttt{GL\_TRIANGLES}    & Player ship, enemy ships      & 3 per triangle \\
+    \texttt{GL\_QUADS}        & Bullets, health bar           & 4 per quad \\
+    \texttt{GL\_TRIANGLE\_FAN}& Cockpit circle (approximated) & $n+2$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+A circle is approximated using \texttt{GL\_TRIANGLE\_FAN} with 16 segments. Each vertex is computed as:
+\[
+    x_i = c_x + r \cos\!\left(\frac{2\pi i}{N}\right), \quad
+    y_i = c_y + r \sin\!\left(\frac{2\pi i}{N}\right)
+\]
+where $c_x, c_y$ is the center, $r$ is the radius, and $N = 16$ is the number of segments.
+
+\subsection{2.4 Double Buffering}
+
+Double buffering prevents screen flickering. The game draws onto a hidden \textbf{back buffer}. When the frame is complete, \texttt{glutSwapBuffers()} swaps it with the \textbf{front buffer} (what the user sees) --- making the transition instant and smooth.
+
+\subsection{2.5 Collision Detection}
+
+\textbf{AABB Collision (Bullet vs Enemy):}\\
+Checks whether a point $(bx, by)$ lies inside a rectangular bounding box centred at $(x, y)$ with half-width = half-height = $\mathit{size}$:
+
+\[
+    \mathit{hitX} = (bx > x - \mathit{size}) \;\land\; (bx < x + \mathit{size})
+\]
+\[
+    \mathit{hitY} = (by > y - \mathit{size}) \;\land\; (by < y + \mathit{size})
+\]
+\[
+    \mathit{collision} = \mathit{hitX} \;\land\; \mathit{hitY}
+\]
+
+\medskip
+
+\textbf{Circle Collision (Enemy vs Player):}\\
+Calculates the Euclidean distance between the two object centres. A collision occurs when the distance is less than the sum of their radii:
+
+\[
+    d = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}
+\]
+\[
+    \mathit{collision} = d < (r_1 + r_2)
+\]
+
+\subsection{2.6 Game State Management}
+
+The game uses an \texttt{enum} to track its current state:
+
+\begin{lstlisting}
+enum GameState { PLAYING, GAME_OVER };
+GameState gameState = PLAYING;
+\end{lstlisting}
+
+All game logic, rendering, and input checks test this value so the game behaves correctly in each state.
+
+% ════════════════════════════════════════════════════════════════
+\section{3. Algorithm}
+% ════════════════════════════════════════════════════════════════
+
+\subsection{3.1 Overall Game Loop}
+
+The main loop is driven by \texttt{glutTimerFunc(16, update, 0)}, which fires every 16\,ms ($\approx$60 FPS). Each tick:
+
+\begin{enumerate}[leftmargin=2em]
+    \item Read keyboard state arrays $\rightarrow$ move player left/right.
+    \item Call \texttt{player.update()} to decrement the shoot cooldown timer.
+    \item Call \texttt{update()} on every active bullet; remove inactive ones.
+    \item Increment \texttt{spawnTimer}; if $\geq$ \texttt{spawnRate}, spawn a new enemy at a random $x$ position.
+    \item Call \texttt{update()} on every active enemy; remove ones that fall off screen.
+    \item \textbf{Bullet--Enemy collision:} For each bullet and each enemy, perform AABB check. If hit: deactivate both, add 10 to score.
+    \item \textbf{Enemy--Player collision:} For each enemy, perform circle check against the player. If hit: deactivate enemy, reduce health by 20. If health $\leq 0$, set \texttt{GAME\_OVER}.
+    \item Check level progression: if $\mathit{score} > \mathit{level} \times 200$, increment level and reduce \texttt{spawnRate} (minimum 20).
+    \item Call \texttt{glutPostRedisplay()} to request a redraw.
+    \item Reschedule: \texttt{glutTimerFunc(16, update, 0)}.
+\end{enumerate}
+
+\subsection{3.2 Rendering Algorithm}
+
+Each frame in \texttt{display()}:
+
+\begin{enumerate}[leftmargin=2em]
+    \item \texttt{glClear(GL\_COLOR\_BUFFER\_BIT)} --- wipe screen to black.
+    \item Draw player ship (if alive).
+    \item Draw all active bullets.
+    \item Draw all active enemies.
+    \item Draw HUD text: score, level, health value.
+    \item Draw health bar background (gray quad), then coloured fill based on HP ratio.
+    \item If \texttt{GAME\_OVER}: draw overlay text.
+    \item \texttt{glutSwapBuffers()} --- display the frame.
+\end{enumerate}
+
+\subsection{3.3 Object Cleanup Algorithm}
+
+To safely remove inactive objects from a \texttt{std::vector} without corrupting indices, we iterate \textbf{backwards}:
+
+\begin{enumerate}[leftmargin=2em]
+    \item Start from the last element $i = \mathit{size} - 1$.
+    \item If \texttt{objects[i].active == false}, call \texttt{erase(begin + i)}.
+    \item Decrement $i$. Repeat until $i < 0$.
+\end{enumerate}
+
+\subsection{3.4 Difficulty Scaling Algorithm}
+
+\[
+    \text{if } \mathit{score} > \mathit{level} \times 200: \quad
+    \mathit{level}\ {:=}\ \mathit{level} + 1, \quad
+    \mathit{spawnRate}\ {:=}\ \max(20,\ \mathit{spawnRate} - 5)
+\]
+
+\begin{center}
+\begin{tabular}{ccc}
+    \toprule
+    \textbf{Level} & \textbf{Score Required} & \textbf{Spawn Rate (frames)} \\
+    \midrule
+    1 & 0   & 60 ($\sim$1 enemy/sec) \\
+    2 & 200 & 55 \\
+    3 & 400 & 50 \\
+    4 & 600 & 45 \\
+    \vdots & \vdots & \vdots \\
+    Max & --- & 20 (floor) \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{4. Implementation (Code)}
+% ════════════════════════════════════════════════════════════════
+
+\subsection{4.1 Project Structure}
+
+The entire game is implemented in a single file \texttt{SpaceShooter.cpp} for simplicity, organized into distinct sections:
+
+\begin{center}
+\begin{tabular}{ll}
+    \toprule
+    \textbf{Section}        & \textbf{Responsibility} \\
+    \midrule
+    \texttt{Bullet} class   & Projectile mechanics and drawing \\
+    \texttt{Enemy} class    & Enemy movement, drawing, collision \\
+    \texttt{Player} class   & Ship movement, shooting, drawing \\
+    Global variables        & Score, level, spawn timer, object vectors \\
+    \texttt{display()}      & All OpenGL rendering each frame \\
+    \texttt{update()}       & All game logic each frame \\
+    Keyboard callbacks      & Input state management \\
+    \texttt{main()}         & GLUT initialization and loop start \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{4.2 Bullet Class}
+
+\begin{lstlisting}[caption={Bullet class --- projectile that moves upward}]
+class Bullet {
+public:
+    float x, y;
+    bool active;
+
+    Bullet(float startX, float startY)
+        : x(startX), y(startY), active(true) {}
+
+    void update() {
+        y += 8.0f;                    // Move the bullet up
+        if (y > WIN_H) {
+            active = false;           // Deactivate when off-screen
+        }
+    }
+
+    void draw() {
+        glColor3f(1.0f, 1.0f, 0.0f); // Yellow
+        glBegin(GL_QUADS);
+            glVertex2f(x - 2, y);      glVertex2f(x + 2, y);
+            glVertex2f(x + 2, y + 10); glVertex2f(x - 2, y + 10);
+        glEnd();
+    }
+};
+\end{lstlisting}
+
+\subsection{4.3 Enemy Class}
+
+\begin{lstlisting}[caption={Enemy class --- falls from the top; two collision methods}]
+class Enemy {
+public:
+    float x, y, size, speed;
+    bool active;
+
+    Enemy(float startX, float startY)
+        : x(startX), y(startY), active(true) {
+        size = 18.0f;
+        speed = 1.5f + (rand() % 100) / 100.0f; // Random 1.5 to 2.5
+    }
+
+    void update() {
+        y -= speed;                   // Fall down
+        if (y < -size) active = false;
+    }
+
+    void draw() {
+        glColor3f(1.0f, 0.0f, 0.0f); // Red
+        glBegin(GL_TRIANGLES);
+            glVertex2f(x, y - size);        // Bottom tip
+            glVertex2f(x - size, y + size); // Top-left
+            glVertex2f(x + size, y + size); // Top-right
+        glEnd();
+    }
+
+    // AABB collision: bullet point inside bounding box
+    bool hitByBullet(float bx, float by) {
+        return (bx > x - size && bx < x + size)
+            && (by > y - size && by < y + size);
+    }
+
+    // Circle collision: distance between centres < sum of radii
+    bool hitPlayer(float px, float py, float pSize) {
+        return sqrt((x-px)*(x-px) + (y-py)*(y-py)) < (size + pSize);
+    }
+};
+\end{lstlisting}
+
+\subsection{4.4 Player Class}
+
+\begin{lstlisting}[caption={Player class --- user-controlled ship with cooldown shooting}]
+class Player {
+public:
+    float x, y, size;
+    int health, shootTimer;
+
+    Player()
+        : x(WIN_W/2.0f), y(80.0f), size(20.0f),
+          health(100), shootTimer(0) {}
+
+    void update() {
+        if (shootTimer > 0) shootTimer--; // Cool down each frame
+    }
+
+    void moveLeft() {
+        x -= 5.0f;
+        if (x < size) x = size;           // Clamp to left edge
+    }
+
+    void moveRight() {
+        x += 5.0f;
+        if (x > WIN_W - size) x = WIN_W - size; // Clamp to right edge
+    }
+
+    void shoot(std::vector<Bullet>& bullets) {
+        if (shootTimer == 0) {
+            bullets.push_back(Bullet(x, y + size));
+            shootTimer = 15;              // 15-frame cooldown
+        }
+    }
+
+    void draw() {
+        // Body: green triangle pointing up
+        glColor3f(0.0f, 1.0f, 0.0f);
+        glBegin(GL_TRIANGLES);
+            glVertex2f(x, y + size);
+            glVertex2f(x - size, y - size);
+            glVertex2f(x + size, y - size);
+        glEnd();
+        // Cockpit: blue circle (16-segment approximation)
+        glColor3f(0.0f, 0.5f, 1.0f);
+        glBegin(GL_TRIANGLE_FAN);
+            glVertex2f(x, y);
+            for (int i = 0; i <= 16; i++) {
+                float a = 2.0f * 3.14159f * i / 16;
+                glVertex2f(x + cos(a)*6, y + sin(a)*6);
+            }
+        glEnd();
+    }
+
+    bool isAlive() { return health > 0; }
+};
+\end{lstlisting}
+
+\subsection{4.5 Game Update Logic}
+
+\begin{lstlisting}[caption={update() --- the main game logic function called every 16 ms}]
+void update(int value) {
+    if (gameState == PLAYING) {
+
+        // Movement
+        if (keys['a'] || keys['A'] || specialKeys[GLUT_KEY_LEFT])
+            player.moveLeft();
+        if (keys['d'] || keys['D'] || specialKeys[GLUT_KEY_RIGHT])
+            player.moveRight();
+        player.update();
+
+        // Update & clean bullets
+        for (size_t i = 0; i < bullets.size(); i++) bullets[i].update();
+        for (int i = (int)bullets.size()-1; i >= 0; i--)
+            if (!bullets[i].active) bullets.erase(bullets.begin() + i);
+
+        // Spawn enemies on timer
+        spawnTimer++;
+        if (spawnTimer >= spawnRate) {
+            enemies.push_back(Enemy(50.0f + rand()%(WIN_W-100), WIN_H));
+            spawnTimer = 0;
+        }
+
+        // Update & clean enemies
+        for (size_t i = 0; i < enemies.size(); i++) enemies[i].update();
+        for (int i = (int)enemies.size()-1; i >= 0; i--)
+            if (!enemies[i].active) enemies.erase(enemies.begin() + i);
+
+        // Bullet-enemy collision
+        for (size_t i = 0; i < bullets.size(); i++)
+            for (size_t j = 0; j < enemies.size(); j++)
+                if (bullets[i].active && enemies[j].active &&
+                    enemies[j].hitByBullet(bullets[i].x, bullets[i].y)) {
+                    bullets[i].active = false;
+                    enemies[j].active = false;
+                    score += 10;
+                }
+
+        // Enemy-player collision
+        for (size_t i = 0; i < enemies.size(); i++)
+            if (enemies[i].active &&
+                enemies[i].hitPlayer(player.x, player.y, player.size)) {
+                enemies[i].active = false;
+                player.health -= 20;
+                if (player.health <= 0) {
+                    player.health = 0;
+                    gameState = GAME_OVER;
+                }
+            }
+
+        // Level progression
+        if (score > level * 200) {
+            level++;
+            if (spawnRate > 20) spawnRate -= 5;
+        }
+    }
+    glutPostRedisplay();
+    glutTimerFunc(16, update, 0);
+}
+\end{lstlisting}
+
+\subsection{4.6 Keyboard Input}
+
+\begin{lstlisting}[caption={Key-state array approach for smooth continuous movement}]
+// Global key-state arrays
+bool keys[256] = { false };
+bool specialKeys[256] = { false };
+
+void keyDown(unsigned char key, int x, int y) {
+    keys[key] = true;
+    if (key == 27) exit(0);                            // ESC to quit
+    if ((key=='r'||key=='R') && gameState==GAME_OVER)
+        resetGame();
+    if (key == ' ' && gameState == PLAYING)
+        player.shoot(bullets);                         // Spacebar shoots
+}
+void keyUp(unsigned char key, int x, int y)  { keys[key] = false; }
+void specialDown(int key, int x, int y)      { specialKeys[key] = true; }
+void specialUp(int key, int x, int y)        { specialKeys[key] = false; }
+\end{lstlisting}
+
+\subsection{4.7 Main Function}
+
+\begin{lstlisting}[caption={main() --- initializes GLUT and registers all callbacks}]
+int main(int argc, char** argv) {
+    srand((unsigned)time(0));          // Seed random number generator
+
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
+    glutInitWindowSize(800, 600);
+    glutInitWindowPosition(100, 100);
+    glutCreateWindow("2D Space Shooter - CG Project");
+    glClearColor(0, 0, 0, 1);         // Black background
+
+    glutDisplayFunc(display);
+    glutReshapeFunc(reshape);
+    glutKeyboardFunc(keyDown);
+    glutKeyboardUpFunc(keyUp);
+    glutSpecialFunc(specialDown);
+    glutSpecialUpFunc(specialUp);
+    glutTimerFunc(0, update, 0);       // Start game loop immediately
+
+    glutMainLoop();                    // Runs forever
+    return 0;
+}
+\end{lstlisting}
+
+% ════════════════════════════════════════════════════════════════
+\section{5. Output / Result}
+% ════════════════════════════════════════════════════════════════
+
+\subsection{5.1 Game Window}
+
+When the program is compiled and run, it opens an \textbf{800$\times$600 pixel} window with a black background and the following visible elements:
+
+\begin{center}
+\begin{tabular}{lll}
+    \toprule
+    \textbf{Object}  & \textbf{Shape}             & \textbf{Color} \\
+    \midrule
+    Player Ship      & Upward triangle             & Green \\
+    Ship Cockpit     & Small circle                & Blue \\
+    Bullets          & Tall narrow rectangle       & Yellow \\
+    Enemy Ships      & Inverted (downward) triangle & Red \\
+    HUD Text         & Bitmap font                 & White \\
+    Health Bar (full)& Rectangle                   & Green \\
+    Health Bar (mid) & Rectangle                   & Yellow \\
+    Health Bar (low) & Rectangle                   & Red \\
+    Background       & ---                         & Black \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{5.2 Functional Test Results}
+
+All core mechanics were tested manually during gameplay:
+
+\begin{center}
+\begin{tabular}{lcc}
+    \toprule
+    \textbf{Test Case}                          & \textbf{Expected}   & \textbf{Result} \\
+    \midrule
+    Player moves left with A / Left Arrow       & Ship moves left     & \checkmark Pass \\
+    Player moves right with D / Right Arrow     & Ship moves right    & \checkmark Pass \\
+    Player cannot move off left screen edge     & Clamped at edge     & \checkmark Pass \\
+    Player cannot move off right screen edge    & Clamped at edge     & \checkmark Pass \\
+    Spacebar fires a bullet                     & Yellow rect appears & \checkmark Pass \\
+    Shooting cooldown (15 frames)               & No rapid-fire       & \checkmark Pass \\
+    Bullets travel upward and disappear         & Off-screen removal  & \checkmark Pass \\
+    Enemies spawn at random $x$ from top        & Random entry point  & \checkmark Pass \\
+    Enemies fall downward                       & Downward movement   & \checkmark Pass \\
+    Bullet hits enemy $\rightarrow$ both removed, +10 score & Score increments & \checkmark Pass \\
+    Enemy hits player $\rightarrow$ health $-20$& Health bar shrinks  & \checkmark Pass \\
+    Health $\leq 0$ $\rightarrow$ Game Over     & Overlay appears     & \checkmark Pass \\
+    R key restarts the game                     & Full reset          & \checkmark Pass \\
+    ESC key exits                               & Window closes       & \checkmark Pass \\
+    Level up at 200 points                      & Level increments    & \checkmark Pass \\
+    Spawn rate decreases on level up            & Faster enemies      & \checkmark Pass \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{5.3 Health Bar Behaviour}
+
+The health bar dynamically changes colour based on remaining health:
+
+\[
+    \text{Color} =
+    \begin{cases}
+        \text{Green}  & \text{if } hp > 0.6 \\
+        \text{Yellow} & \text{if } 0.3 < hp \leq 0.6 \\
+        \text{Red}    & \text{if } hp \leq 0.3
+    \end{cases}
+\]
+
+The fill width is calculated as:
+\[
+    \text{barWidth} = 140 \times \frac{\text{health}}{100}
+\]
+
+\subsection{5.4 Console Output}
+
+Upon launching the game, the following is printed to the terminal to guide the user:
+
+\begin{verbatim}
+==================================
+  2D SPACE SHOOTER
+==================================
+  A/D or Arrows - Move
+  Spacebar      - Shoot
+  R             - Restart
+  ESC           - Exit
+==================================
+\end{verbatim}
+
+% ════════════════════════════════════════════════════════════════
+\section{6. Conclusion}
+% ════════════════════════════════════════════════════════════════
+
+This project successfully demonstrates a complete, playable 2D game implemented purely with \textbf{C++} and \textbf{OpenGL (FreeGLUT)}, covering a wide range of computer graphics and software engineering concepts within approximately 320 lines of well-commented code.
+
+\subsection{Concepts Demonstrated}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+    \toprule
+    \textbf{Concept}              & \textbf{How It Was Applied} \\
+    \midrule
+    2D Rendering                  & \texttt{GL\_TRIANGLES}, \texttt{GL\_QUADS}, \texttt{GL\_TRIANGLE\_FAN} to draw all game objects \\
+    Coordinate System             & \texttt{gluOrtho2D()} maps pixel space from $(0,0)$ to $(800,600)$ \\
+    Animation                     & Timer callback updates positions every 16\,ms ($\approx$60 FPS) \\
+    Collision Detection           & AABB for bullet--enemy; Euclidean distance for enemy--player \\
+    Object-Oriented Design        & \texttt{Player}, \texttt{Enemy}, \texttt{Bullet} classes with encapsulated state \\
+    Game State Management         & \texttt{enum GameState} controls active logic and rendering branches \\
+    User Input                    & Key-state arrays enable smooth continuous movement \\
+    Dynamic Object Management     & \texttt{std::vector} with backwards-erase for safe runtime cleanup \\
+    Difficulty Progression        & Spawn rate decreases as level increases (minimum floor of 20) \\
+    Double Buffering              & \texttt{glutSwapBuffers()} eliminates screen flicker \\
+    \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Skills Gained}
+
+Through this project, the following practical skills were developed:
+\begin{itemize}[leftmargin=1.5em]
+    \item Setting up and using the OpenGL + FreeGLUT development environment.
+    \item Writing a real-time game loop with a fixed timestep using timer callbacks.
+    \item Using OpenGL immediate-mode primitives for 2D shape rendering.
+    \item Implementing and comparing two different collision detection algorithms.
+    \item Managing dynamic collections of game objects safely in C++.
+    \item Designing beginner-readable, well-commented code for an educational context.
+\end{itemize}
+
+\subsection{Possible Future Enhancements}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Add \textbf{explosion particle effects} when enemies are destroyed.
+    \item Add a \textbf{scrolling star background} for a more immersive space atmosphere.
+    \item Introduce \textbf{multiple enemy types} with different speeds, sizes, and point values.
+    \item Implement a \textbf{high score save system} using file I/O.
+    \item Add \textbf{sound effects} using a library such as OpenAL.
+\end{itemize}
+
+\vspace{0.5cm}
+\noindent In summary, this project fulfils all stated objectives and provides a solid, working demonstration of real-time 2D graphics programming using OpenGL --- forming an effective foundation for more advanced computer graphics coursework.
+
+\end{document}
